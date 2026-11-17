@@ -137,6 +137,20 @@ actor CollectionsFileRepository: CollectionsRepository {
             try JSONEncoder().encode(fallback).write(to: directory.appendingPathComponent("previous.json"), options: .atomic)
         }
         try JSONEncoder().encode(pointer).write(to: directory.appendingPathComponent("current.json"), options: .atomic)
+        cleanup(current: pointer)
+    }
+
+    /// Removes snapshot generations that neither `current.json` nor `previous.json` points to.
+    /// Named backups (`before-plans`, `before-plan-lifecycle`, `damaged-*`) are never touched,
+    /// and nothing is removed while a damaged store is being preserved for recovery.
+    private func cleanup(current: Pointer) {
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: directory.appendingPathComponent("preserve-damaged").path) else { return }
+        let retained = Set([current.id, (try? pointer("previous.json"))?.id].compactMap { $0 })
+        for file in (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [] {
+            guard file.pathExtension == "collections", let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent), !retained.contains(id) else { continue }
+            try? fm.removeItem(at: file)
+        }
     }
 
     private func encode(_ snapshot: CollectionsSnapshot) throws -> Data {

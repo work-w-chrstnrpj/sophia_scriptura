@@ -11,7 +11,7 @@ struct NoteCanvasSurface: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> NoteCanvasController { NoteCanvasController(session: session, openCitation: openCitation) }
     func updateUIViewController(_ controller: NoteCanvasController, context: Context) {
         let theme = theme
-        DispatchQueue.main.async { [weak controller] in controller?.setTheme(theme); controller?.apply() }
+        DispatchQueue.main.async { [weak controller] in controller?.setTheme(theme); controller?.refresh(token: stateToken) }
     }
     static func dismantleUIViewController(_ controller: NoteCanvasController, coordinator: ()) { controller.close() }
 }
@@ -43,7 +43,7 @@ struct NotePageSurface: UIViewControllerRepresentable {
             controller?.prayerPreviewFitsContent = prayerPreviewFitsContent
             controller?.showsPrayerBoundaries = showsPrayerBoundaries
             controller?.setTheme(theme)
-            controller?.apply()
+            controller?.refresh(token: stateToken)
         }
     }
     static func dismantleUIViewController(_ controller: NotePageController, coordinator: ()) { controller.close() }
@@ -68,11 +68,12 @@ private final class NoteInkCanvas: PKCanvasView {
     private var theme = AppTheme()
     func setTheme(_ next: AppTheme) {
         guard theme != next else { return }
+        needsFullApply = true
         if isViewLoaded { flush() }
         theme = next
         rasters.removeAllObjects()
         overrideUserInterfaceStyle = next.dark ? .dark : .light
-        acceptsInkChanges = false; represented = [:]; representedInkObjects = []; renderedPage = nil; loadedPageInk = nil
+        acceptsInkChanges = false; represented = [:]; representedInkObjects = []; renderedPage = nil; loadedPageInk = nil; cachedTextHeight = nil
     }
     private var canvasScene: NoteCanvasInk?
     private var representedInkObjects: [NoteObject] = []
@@ -121,14 +122,15 @@ private final class NoteInkCanvas: PKCanvasView {
     private var refinementStatus = "rough"
     private var lastInk = Data()
     private var loadedPageInk: Data?
-    var allowsHorizontalPan = false
-    var prayerPreviewFitsContent = false
+    var allowsHorizontalPan = false { didSet { if oldValue != allowsHorizontalPan { needsFullApply = true } } }
+    var prayerPreviewFitsContent = false { didSet { if oldValue != prayerPreviewFitsContent { needsFullApply = true } } }
     var showsPrayerBoundaries = false
     private var appliedHorizontalPan: Bool?
     private var audioPlayer: AVAudioPlayer?
     private let palette = UIStackView()
     private var paletteKey = ""
     private var renderedPage: NotePage?
+    private var cachedTextHeight: CGFloat?
     private var pan: UIPanGestureRecognizer!
     private var resizeID: UUID?
     private var dragStart = CGPoint.zero, originalSize = CGSize.zero
@@ -439,6 +441,7 @@ private final class NoteInkCanvas: PKCanvasView {
     private func flush() {
         guard acceptsInkChanges, generation == session.surfaceGeneration, noteID == session.selectedNoteID else { return }
         let bytes = ink.drawing.dataRepresentation()
+        var reassigned = false
         if !ink.drawing.strokes.isEmpty || !lastInk.isEmpty {
             if bytes != lastInk {
                 if isCanvas, let scene = canvasScene {
@@ -458,9 +461,10 @@ private final class NoteInkCanvas: PKCanvasView {
                         applying = true
                         ink.drawing = scene.drawing
                         applying = false
+                        reassigned = true
                     }
                 } else { session.updatePageInk(bytes); loadedPageInk = session.note?.page?.ink }
-                lastInk = ink.drawing.dataRepresentation()
+                lastInk = reassigned ? ink.drawing.dataRepresentation() : bytes
             }
         }
     }
@@ -508,6 +512,42 @@ private final class NoteInkCanvas: PKCanvasView {
             gesture.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
         }
     }
+    private var applyScheduled = false
+    private var typedRevision = -1, lastStateRest = "", needsFullApply = true
+    /// Called by SwiftUI on every state change. A change that is only this controller's own plain typing
+    /// has already been applied by `applyTyping()`, so the full refresh is skipped.
+    func refresh(token: String) {
+        let parts = token.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+        let revision = parts.first.flatMap { Int($0) } ?? -2
+        let rest = parts.count > 1 ? String(parts[1]) : ""
+        defer { lastStateRest = rest }
+        if !needsFullApply, revision <= typedRevision, rest == lastStateRest { return }
+        needsFullApply = false
+        scheduleApply()
+    }
+    /// Cheap path for one plain keystroke. Returns false when the full refresh is required.
+    private func applyTyping() -> Bool {
+        guard isViewLoaded, !isCanvas, session.active, let page = session.note?.page, let rendered = renderedPage,
+              page.citations.isEmpty, page.attachments.isEmpty, page.formatting.isEmpty,
+              rendered.citations.isEmpty, rendered.attachments.isEmpty, rendered.formatting.isEmpty,
+              bodyText.textStorage.length == page.body.utf16.count, let cached = cachedTextHeight else { needsFullApply = true; return false }
+        let height = max(600, bodyText.sizeThatFits(CGSize(width: NotePage.columnWidth, height: .greatestFiniteMagnitude)).height + 80)
+        guard height == cached else { needsFullApply = true; return false }
+        placeholder.isHidden = session.note?.kind == .prayer || !page.body.isEmpty
+        renderedPage = page
+        typedRevision = session.renderRevision
+        return true
+    }
+    /// Coalesces every refresh request in one run-loop turn (typing, SwiftUI updates) into a single `apply()`.
+    func scheduleApply() {
+        guard !applyScheduled else { return }
+        applyScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.applyScheduled = false
+            self.apply()
+        }
+    }
     func apply() {
         guard isViewLoaded, let note = session.note, (note.kind == .canvas) == isCanvas else { hideTools(); return }
         let page = note.page ?? NotePage()
@@ -530,7 +570,7 @@ private final class NoteInkCanvas: PKCanvasView {
             noteID = note.id; generation = session.surfaceGeneration
             previewScale = nil
             objects.values.forEach { $0.removeFromSuperview() }; objects = [:]; represented = [:]
-            renderedPage = nil; loadedPageInk = nil
+            renderedPage = nil; loadedPageInk = nil; cachedTextHeight = nil; needsFullApply = true
             lastInk = Data([0]) // Force restoration, including an empty drawing after undo.
         }
         session.flushSurface = { [weak self] in self?.flush() }
@@ -543,8 +583,11 @@ private final class NoteInkCanvas: PKCanvasView {
         session.endTyping = { [weak self] in self?.view.endEditing(true); self?.showTools() }
         paper.paper = note.paper
         if renderedPage?.body != page.body || renderedPage?.citations != page.citations || renderedPage?.attachments != page.attachments || renderedPage?.formatting != page.formatting {
-            let attributed = attributedBody(page)
-            if bodyText.text == page.body {
+            let plainTyping = renderedPage.map { $0.citations == page.citations && $0.attachments == page.attachments && $0.formatting == page.formatting } ?? false
+            if plainTyping, page.citations.isEmpty, page.attachments.isEmpty, page.formatting.isEmpty, bodyText.text == page.body {
+                // Plain typing: UIKit already applied the typing attributes, so skip the whole-document restyle.
+            } else if bodyText.text == page.body {
+                let attributed = attributedBody(page)
                 // Keep UIKit's cursor, marked text and text-editing state while typing.
                 let range = NSRange(location: 0, length: bodyText.textStorage.length)
                 bodyText.textStorage.beginEditing()
@@ -560,15 +603,21 @@ private final class NoteInkCanvas: PKCanvasView {
                 }
                 bodyText.textStorage.endEditing()
             } else {
+                let attributed = attributedBody(page)
                 let selection = bodyText.selectedRange
                 bodyText.attributedText = attributed
                 bodyText.selectedRange = NSRange(location: min(selection.location, page.body.utf16.count), length: 0)
             }
             bodyText.typingAttributes = NotePageTypography.attributes(ink: theme.palette.ink)
             renderedPage = page
+            cachedTextHeight = nil
         }
         let columnX = (page.width - NotePage.columnWidth) / 2
-        let textHeight = max(600, bodyText.sizeThatFits(CGSize(width: NotePage.columnWidth, height: .greatestFiniteMagnitude)).height + 80)
+        let textHeight: CGFloat
+        if let cached = cachedTextHeight { textHeight = cached } else {
+            textHeight = max(600, bodyText.sizeThatFits(CGSize(width: NotePage.columnWidth, height: .greatestFiniteMagnitude)).height + 80)
+            cachedTextHeight = textHeight
+        }
         bodyText.frame = CGRect(x: columnX, y: 64, width: NotePage.columnWidth, height: min(NoteDocument.extent - 64, textHeight))
         quoteBars.frame = bodyText.frame
         quoteBars.barColor = theme.palette.rule
@@ -605,7 +654,16 @@ private final class NoteInkCanvas: PKCanvasView {
         view.bringSubviewToFront(ink); view.bringSubviewToFront(palette)
         ink.isUserInteractionEnabled = session.active; bodyText.isEditable = session.active
         updateSelectionGestures()
-        if isCanvas { ink.layer.opacity = usingPencil ? 1 : 0 }
+        if isCanvas {
+            if usingPencil { ink.layer.opacity = 1 }
+            else if ink.layer.opacity != 0 {
+                // Hand off from live PencilKit ink to the rasterised objects only after the raster is on screen.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                    guard let self, !self.usingPencil else { return }
+                    self.ink.layer.opacity = 0
+                }
+            }
+        }
         ink.accessibilityLabel = isCanvas ? "Canvas drawings" : "Page annotations"
         if !session.active { flush(); hideTools(); view.endEditing(true) }
         if session.active && !wasActive { showTools() }; wasActive = session.active
@@ -1077,11 +1135,12 @@ private final class NoteInkCanvas: PKCanvasView {
     }
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
         let limit = textView === bodyText ? 100_000 : 20_000
-        guard textView.text.count - range.length + text.count <= limit else { return false }
+        guard textView.textStorage.length - range.length + text.utf16.count <= limit else { return false }
         if textView === bodyText {
-            var candidate = session.note?.page ?? NotePage()
+            let previous = session.note?.page
+            var candidate = previous ?? NotePage()
             candidate.replace(range, with: text)
-            if NotePageTypography.height(of: candidate) > NoteDocument.extent - 400 {
+            if NotesSession.shouldMeasurePage(candidate, previous: previous), NotePageTypography.height(of: candidate) > NoteDocument.extent - 400 {
                 session.notice = "This page has reached its length limit. Start another note to keep all text reachable."
                 return false
             }
@@ -1092,11 +1151,14 @@ private final class NoteInkCanvas: PKCanvasView {
     func textViewDidChange(_ textView: UITextView) {
         guard !applying, noteID == session.selectedNoteID else { return }
         if textView === bodyText {
+            session.typingEdit = true
             if let (range, text) = bodyEdit { session.replaceBody(range, with: text) }
             else if let old = session.note?.page?.body { session.replaceBody(NSRange(location: 0, length: old.utf16.count), with: textView.text) }
+            session.typingEdit = false
             bodyEdit = nil; session.bodySelection = textView.selectedRange
+            if applyTyping() { return }
         } else if let id = objectID(textView) { session.update(id) { $0.text = textView.text } }
-        apply()
+        scheduleApply()
     }
     func textView(_ textView: UITextView, shouldInteractWith URL: URL, in characterRange: NSRange, interaction: UITextItemInteraction) -> Bool {
         if let citation = session.note?.page?.citations.first(where: { URL.absoluteString == "sophia-citation:\($0.id)" }) { openCitation(citation.quote) }
@@ -1110,7 +1172,14 @@ private final class NoteInkCanvas: PKCanvasView {
         // End text editing without resigning the active PencilKit responder mid-stroke.
         if bodyText.isFirstResponder { bodyText.resignFirstResponder() }
         for object in objects.values where object.isFirstResponder { object.resignFirstResponder() }
-        if isCanvas { ink.layer.opacity = 1; for object in session.note?.objects ?? [] where object.kind == .ink { objects[object.id]?.isHidden = true } }
+        if isCanvas {
+            ink.layer.opacity = 1
+            // Keep the raster visible until PencilKit has drawn its own tiles, then hide it to avoid double ink.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                guard let self, self.usingPencil else { return }
+                for object in self.session.note?.objects ?? [] where object.kind == .ink { self.objects[object.id]?.isHidden = true }
+            }
+        }
         if session.note?.kind == .prayer || session.toolsVisible {
             showTools()
         }
@@ -1149,10 +1218,10 @@ private final class NoteInkCanvas: PKCanvasView {
         flush()
         guard let note = session.note else { return }
         updateObjectViews(note, includeAll: true)
-        let revision = session.renderRevision
+        let revision = session.editRevision
         let pending = Array(imageTasks.values)
         for task in pending { await task.value }
-        guard session.note?.id == note.id, session.renderRevision == revision, session.active else { return }
+        guard session.note?.id == note.id, session.editRevision == revision, session.active else { return }
         let content = note.objects.map(\.frame).reduce(CGRect.null) { $0.union($1) }
         let bounds = content.isNull ? CGRect(x: 0, y: 0, width: 760, height: 1000) : content.insetBy(dx: -32, dy: -32).intersection(paper.bounds)
         guard !bounds.isNull, bounds.width > 0, bounds.height > 0 else { return }

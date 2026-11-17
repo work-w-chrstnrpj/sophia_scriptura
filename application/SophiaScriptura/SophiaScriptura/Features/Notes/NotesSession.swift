@@ -52,14 +52,32 @@ import ImageIO
         Task { await save() }
     }
     enum Mode: String, CaseIterable { case select = "Select", text = "Text", draw = "Draw", pan = "Pan" }
-    private(set) var snapshot = NotesSnapshot()
+    @ObservationIgnored private var storedSnapshot = NotesSnapshot()
+    /// Views observe `snapshot` through this revision. Content-only edits of the open note
+    /// (typing, ink) do not bump it, so the app shell, library and Collections stay idle while
+    /// the user types; they catch up when the editor closes or anything library-level changes.
+    private(set) var libraryRevision = 0
+    @ObservationIgnored private var suppressLibraryBump = false
+    @ObservationIgnored private var libraryStale = false
+    private(set) var snapshot: NotesSnapshot {
+        get { _ = libraryRevision; return storedSnapshot }
+        set { storedSnapshot = newValue; bumpLibrary() }
+        _modify { yield &storedSnapshot; bumpLibrary() }
+    }
+    private func bumpLibrary() {
+        if suppressLibraryBump { libraryStale = true; return }
+        libraryStale = false; libraryRevision &+= 1
+    }
     private(set) var loaded = false
     private(set) var dirty = false
     private(set) var saving = false
     private(set) var restoring = false
     var notice: String?
     var selectedNoteID: UUID? {
-        didSet { if selectedNoteID != oldValue || selectedNoteID == nil { openingCollectionID = nil } }
+        didSet {
+            if selectedNoteID != oldValue || selectedNoteID == nil { openingCollectionID = nil }
+            if selectedNoteID != oldValue, libraryStale { libraryStale = false; libraryRevision &+= 1 }
+        }
     }
     var selection = Set<UUID>() { didSet { if !selection.isEmpty { strokeSelection = [] } } }
     var strokeSelection = Set<NoteStrokeReference>()
@@ -132,7 +150,15 @@ import ImageIO
         } catch { report(error) }
     }
     private let repository: any NotesRepository
-    private var change = 0
+    /// Save bookkeeping; bumps on every edit and is not observed by views.
+    @ObservationIgnored private var change = 0
+    /// What editor views observe. Plain typing is applied by the UIKit surface itself, so it
+    /// does not bump this and the SwiftUI editor chrome is not rebuilt on every keystroke.
+    private(set) var renderRevision = 0
+    /// Set by the editor surface around keystroke edits.
+    @ObservationIgnored var typingEdit = false
+    /// Unobserved revision for guards that must notice any edit, typing included.
+    var editRevision: Int { change }
     private var saveTask: Task<Void, Never>?
     private var imageTasks: [UUID: Task<Void, Never>] = [:]
     // Only changed objects are retained, rather than whole document snapshots.
@@ -161,11 +187,11 @@ import ImageIO
             return page.ink.count + attachmentBytes + page.body.utf8.count
         }
     }
-    private var undoStack: [Edit] = []
-    private var redoStack: [Edit] = []
-    var renderRevision: Int { change }
-    var canUndo: Bool { !undoStack.isEmpty }
-    var canRedo: Bool { !redoStack.isEmpty }
+    // The stacks change on every keystroke; views only observe whether they are empty.
+    @ObservationIgnored private var undoStack: [Edit] = [] { didSet { if canUndo == undoStack.isEmpty { canUndo = !undoStack.isEmpty } } }
+    @ObservationIgnored private var redoStack: [Edit] = [] { didSet { if canRedo == redoStack.isEmpty { canRedo = !redoStack.isEmpty } } }
+    private(set) var canUndo = false
+    private(set) var canRedo = false
     var note: NoteDocument? { snapshot.notes.first { $0.id == selectedNoteID && canAccessEditor($0.id) } }
     var status: String { saving ? "Saving…" : dirty ? "Not saved — Retry" : "Saved" }
     init(repository: any NotesRepository = NotesFileRepository(directory: NotesFileRepository.defaultDirectory())) { self.repository = repository }
@@ -424,6 +450,17 @@ import ImageIO
         if restore { restoreFromArchive(id) } else { archive(id) }
     }
     private var index: Int? { snapshot.notes.firstIndex { $0.id == selectedNoteID && canAccessEditor($0.id) } }
+    /// The full-page layout measurement is O(page length), so plain single-character typing skips it
+    /// while the page is provably short and otherwise samples every 16th character.
+    static func shouldMeasurePage(_ page: NotePage, previous: NotePage?) -> Bool {
+        guard let previous else { return true }
+        let count = page.body.utf16.count
+        if !page.attachments.isEmpty || page.attachments != previous.attachments { return true }
+        if abs(count - previous.body.utf16.count) > 1 || page.formatting != previous.formatting { return true }
+        // Each UTF-16 unit adds at most one line (about 33pt) plus paragraph spacing (10pt).
+        if CGFloat(count) * 43 < NoteDocument.extent - 400 { return false }
+        return count % 16 == 0
+    }
     func edit(_ operation: (inout NoteDocument) -> Void, record: Bool = true) {
         guard !backupLeaseHeld, !restoring, let i = index else { return }
         if record { protection.activity(in: .notes) }
@@ -438,11 +475,14 @@ import ImageIO
                 guard drawing.strokes.count <= 10_000 else { throw NotesError.limit }
                 if let ids = object.strokeIDs, ids.count != drawing.strokes.count { throw NotesError.invalid }
             }
-            if let page = next.page, NotePageTypography.height(of: page) > NoteDocument.extent - 400 {
+            if let page = next.page, Self.shouldMeasurePage(page, previous: before.page), NotePageTypography.height(of: page) > NoteDocument.extent - 400 {
                 notice = "This page has reached its length limit. Start another note to keep all text reachable."; return
             }
         } catch { report(error); return }
+        var library = before; library.content = next.content; library.updatedAt = next.updatedAt
+        suppressLibraryBump = library == next
         next.updatedAt = Date(); snapshot.notes[i] = next
+        suppressLibraryBump = false
         if record {
             let beforeByID = Dictionary(uniqueKeysWithValues: before.objects.map { ($0.id, $0) })
             let afterByID = Dictionary(uniqueKeysWithValues: next.objects.map { ($0.id, $0) })
@@ -892,7 +932,9 @@ import ImageIO
         }, record: false)
     }
     private func changed() {
-        dirty = true; change += 1
+        if !dirty { dirty = true }
+        change += 1
+        if !typingEdit { renderRevision &+= 1 }
         saveTask?.cancel()
         saveTask = Task { try? await Task.sleep(for: .milliseconds(350)); guard !Task.isCancelled else { return }; await save() }
     }
@@ -904,7 +946,9 @@ import ImageIO
             let version = change, value = snapshot
             do {
                 let saved = try await repository.save(value, expectedRevision: value.revision)
+                suppressLibraryBump = true
                 snapshot.revision = saved.revision; snapshot.schemaVersion = saved.schemaVersion; snapshot.planFormatActivated = saved.planFormatActivated
+                suppressLibraryBump = false
                 if version == change { dirty = false; notice = nil }
             } catch {
                 // A publish can succeed before the filesystem reports an interruption.

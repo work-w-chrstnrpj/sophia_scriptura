@@ -291,8 +291,11 @@ the [deployment guide](docs/deployment/deployment.md).
 
 ## Project status and verification
 
-The current release is **[v1.9.0](docs/releases/v1.9.0.md), build 36**, dated
-**2026-11-12**. Plan verse ranges use bounded scroll wheels, Plans can be shown as a List,
+The current release is **[v1.10.0](docs/releases/v1.10.0.md), build 37**, dated
+**2026-11-30**. Companion names new conversations with a generated title and lists them by
+last prompt, Plans open at the next unfinished day and Plan Edit can hide completed days,
+the Notes format popover shows the active style, and note typing is faster.
+In v1.9.0, Plan verse ranges use bounded scroll wheels, Plans can be shown as a List,
 Carousel or Tiles, completed days are locked until reset, Plan Pencil layers follow the Plan's
 Bible version, and Notes can hide Plan notes.
 In v1.8.1, Companion conversations started inside a Plan are saved as Plan assignments,

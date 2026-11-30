@@ -69,6 +69,24 @@ import XCTest
         model.moveItems(in: s.id, from: [0], to: 1, renderedIDs: s.items.map(\.id))
         XCTAssertEqual(model.draft, changed)
     }
+    func testNextUnfinishedSectionSkipsCompletedAndEmptyDays() {
+        var plan = makePlan()
+        XCTAssertEqual(plan.nextUnfinishedSectionID, plan.sections[0].id)
+        for i in plan.sections[0].items.indices { plan.sections[0].items[i].completedAt = Date() }
+        plan.sections[1].items = []
+        XCTAssertEqual(plan.nextUnfinishedSectionID, plan.sections[2].id)
+        for i in plan.sections[2].items.indices { plan.sections[2].items[i].completedAt = Date() }
+        XCTAssertNil(plan.nextUnfinishedSectionID)
+    }
+    func testMovingShownSectionsKeepsHiddenCompletedSectionsInPlace() {
+        let model = PlanEditorDraft(plan: makePlan())
+        let ids = model.draft.sections.map(\.id)
+        // Section 0 hidden: swap the two shown sections only.
+        model.moveSections(from: [1], to: 0, renderedIDs: [ids[1], ids[2]])
+        XCTAssertEqual(model.draft.sections.map(\.id), [ids[0], ids[2], ids[1]])
+        model.moveSections(from: [0], to: 1, renderedIDs: [ids[1], ids[1]])
+        XCTAssertEqual(model.draft.sections.map(\.id), [ids[0], ids[2], ids[1]])
+    }
     func testRepeatedDragCallbackUsesRenderedIdentitiesAfterReorder() {
         let model = PlanEditorDraft(plan: makePlan())
         let ids = model.draft.sections.map(\.id)

@@ -46,6 +46,8 @@ struct PlanDetailView: View {
     /// Which edition's Pencil layer is shown for one assignment; nil follows the Plan's translation.
     @State private var viewingEditionID: String?
     @State private var viewingItemID: UUID?
+    /// The carousel card in view; starts on the next unfinished day.
+    @State private var carouselDayID: UUID?
     private var layout: PlanLayout { plan?.viewLayout ?? .list }
 
     private var playback: PlanPlaybackService { .init(store: store, activity: activity) }
@@ -274,6 +276,7 @@ struct PlanDetailView: View {
     }
 
     private func contents(_ plan: StudyPlan) -> some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 16) {
@@ -292,7 +295,7 @@ struct PlanDetailView: View {
                 switch layout {
                 case .list:
                     ForEach(Array(plan.sections.enumerated()), id: \.element.id) { index, section in
-                        dayContent(plan, index: index, section: section)
+                        dayContent(plan, index: index, section: section).id(section.id)
                     }
                 case .carousel:
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -308,6 +311,7 @@ struct PlanDetailView: View {
                             }
                         }.scrollTargetLayout().frame(minHeight: 460, alignment: .top)
                     }.scrollTargetBehavior(.viewAligned).scrollClipDisabled()
+                        .scrollPosition(id: $carouselDayID, anchor: .leading)
                 case .tile:
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 16)], spacing: 16) {
                         ForEach(Array(plan.sections.enumerated()), id: \.element.id) { index, section in
@@ -326,10 +330,24 @@ struct PlanDetailView: View {
                                 .disabled(section.items.isEmpty || reader == nil || saving || transitioning || plan.archivedAt != nil)
                                 .accessibilityHint("Play this day")
                                 .accessibilityIdentifier("plans.playDay.\(index + 1)")
+                                .id(section.id)
                         }
                     }
                 }
             }.padding(28).frame(maxWidth: 960).frame(maxWidth: .infinity, alignment: .top)
+        }
+        .onAppear { showNextUnfinishedDay(plan, proxy: proxy) }
+        .onChange(of: layout) { _, _ in showNextUnfinishedDay(plan, proxy: proxy) }
+        }
+    }
+    /// Opens the Plan at the earliest unfinished day; the first day needs no scroll.
+    private func showNextUnfinishedDay(_ plan: StudyPlan, proxy: ScrollViewProxy) {
+        guard let dayID = plan.nextUnfinishedSectionID, dayID != plan.sections.first?.id else { return }
+        if layout == .carousel {
+            carouselDayID = dayID
+        } else {
+            // Wait a layout pass so lazily built days exist before scrolling to one.
+            DispatchQueue.main.async { proxy.scrollTo(dayID, anchor: .top) }
         }
     }
     private func dayContent(_ plan: StudyPlan, index: Int, section: PlanSection) -> some View {

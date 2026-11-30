@@ -9,6 +9,7 @@ struct PlanEditorView: View {
     @State private var sectionCount = "1"
     @State private var showingSectionCount = false
     @State private var editMode: EditMode = .inactive
+    @AppStorage("plans.editor.hideCompletedDays") private var hideCompletedDays = false
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var store: CollectionsStore
     let notes: NotesSession
@@ -180,7 +181,8 @@ struct PlanEditorView: View {
     }
 
     private var editor: some View {
-        let sections = model.draft.sections
+        let completedCount = model.draft.sections.filter(\.isCompleted).count
+        let sections = hideCompletedDays ? model.draft.sections.filter { !$0.isCompleted } : model.draft.sections
         return List {
             Section("Plan") {
                 TextField("Plan title", text: $model.draft.title).accessibilityIdentifier("plans.title")
@@ -282,6 +284,14 @@ struct PlanEditorView: View {
                     Spacer()
                     Text(linkedFolderName).foregroundStyle(.secondary)
                 }.accessibilityIdentifier("plans.linkedFolder")
+            }
+            Section {
+                Toggle("Hide completed days", isOn: $hideCompletedDays)
+                    .accessibilityIdentifier("plans.edit.hideCompletedDays")
+            } footer: {
+                if hideCompletedDays, completedCount > 0 {
+                    Text("\(completedCount) completed \(completedCount == 1 ? "day is" : "days are") hidden.")
+                }
             }
             ForEach(sections) { section in
                 Section {

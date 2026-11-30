@@ -579,6 +579,9 @@ import ImageIO
     }
 
     var bodyFormatState: NoteTextFormatting.ActiveState {
+        // `snapshot` only notifies on library-level changes, so formatting edits of the open note
+        // would not refresh the format controls; observe the render revision they do bump.
+        _ = renderRevision
         guard let page = note?.page else { return .empty }
         return NoteTextFormatting.activeState(formatting: page.formatting, body: page.body, selection: bodySelection)
     }

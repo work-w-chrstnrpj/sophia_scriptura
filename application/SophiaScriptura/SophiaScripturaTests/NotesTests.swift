@@ -733,6 +733,15 @@ final class NotesTests: XCTestCase {
         XCTAssertFalse(plain.bold)
     }
 
+    func testActiveFormattingStateAtCaretUsesPrecedingCharacter() {
+        let body = "Bold\nplain"
+        let spans = [NoteTextSpan(location: 0, length: 4, bold: true)]
+        XCTAssertTrue(NoteTextFormatting.activeState(formatting: spans, body: body, selection: NSRange(location: 4, length: 0)).bold)
+        XCTAssertTrue(NoteTextFormatting.activeState(formatting: spans, body: body, selection: NSRange(location: 0, length: 0)).bold)
+        XCTAssertFalse(NoteTextFormatting.activeState(formatting: spans, body: body, selection: NSRange(location: 5, length: 0)).bold)
+        XCTAssertFalse(NoteTextFormatting.activeState(formatting: spans, body: body, selection: NSRange(location: 10, length: 0)).bold)
+    }
+
     func testColorAndBlockQuoteFormatting() throws {
         var page = NotePage()
         page.body = "Quoted line"

@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-18",
+  "browser": "151.0.7922.34",
+  "checks": [
+    "stopped initial frame; play/pause",
+    "all nine scenes and deterministic bidirectional seek; ink, object movement, chat reveal, quiz state, collection gathering, chart growth and palette changes",
+    "modal expansion preserves time; Escape restores focus",
+    "320/390/768/1440 viewport composition bounds; direct large and compact placement",
+    "independent instances and offscreen pause/resume",
+    "reduced motion settled summary and manual scene navigation",
+    "seek clamp, completion, play-after-end restart",
+    "full 59-second normal-speed playback: all nine scenes visited, 237 sampled states",
+    "repeated destroy; no page exceptions",
+    "standalone iframe entry",
+    "single-file showcase.html: file URL load, Play, seek, embedded fonts/icon, zero HTTP asset requests"
+  ],
+  "errors": [],
+  "limitations": [
+    "Reconstructed web UI; native app/device/provider behavior not tested",
+    "Native browser engine only; no audio generated",
+    "Owner creative acceptance pending"
+  ],
+  "storyboardRevision": "2",
+  "scriptRevision": "2"
+}

@@ -1,0 +1,587 @@
+{
+  "schemaVersion": 2,
+  "storyboardRevision": "2",
+  "project": "Sophia Scriptura",
+  "script": {
+    "reference": "presentation-script.md",
+    "revision": "2"
+  },
+  "creativeConcept": "A verse is only the beginning: one passage becomes a connected personal study workspace",
+  "targetDurationMs": 59000,
+  "timingStatus": "estimated",
+  "features": [
+    {
+      "id": "read",
+      "title": "Scripture reading",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Scripture/ScriptureView.swift"
+      ],
+      "evidence": "source"
+    },
+    {
+      "id": "ink",
+      "title": "Apple Pencil annotation layers",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Scripture/Annotations/AnnotationControls.swift"
+      ],
+      "evidence": "source"
+    },
+    {
+      "id": "notes",
+      "title": "Canvas, Page, Prayer and Journal",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Notes/Editor/NoteEditorView.swift"
+      ],
+      "evidence": "source"
+    },
+    {
+      "id": "companion",
+      "title": "Contextual BYOK study conversations",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Companion/CompanionView.swift"
+      ],
+      "evidence": "source"
+    },
+    {
+      "id": "quiz",
+      "title": "Quiz Me: Bible or False",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Companion/QuizSessionView.swift"
+      ],
+      "evidence": "source"
+    },
+    {
+      "id": "collections",
+      "title": "Connected study collections",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Collections/CollectionsStore.swift"
+      ],
+      "evidence": "source"
+    },
+    {
+      "id": "activity",
+      "title": "Timers and local reading analytics",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Activity/ActivityStore.swift"
+      ],
+      "evidence": "source"
+    },
+    {
+      "id": "appearance",
+      "title": "Reader appearance presets",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/DesignSystem/ScriptureAppearance.swift"
+      ],
+      "evidence": "source"
+    },
+    {
+      "id": "audio",
+      "title": "Scripture narration controls",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Scripture/ScriptureNarrationPlayerSheet.swift"
+      ],
+      "evidence": "source"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "begin",
+      "scriptBeatId": "begin",
+      "featureIds": [],
+      "audienceBenefit": "A single passage can be the starting point for a connected study session.",
+      "onScreenText": [
+        "A verse is only the beginning.",
+        "Your word is",
+        "a lamp to my feet,",
+        "and a light for my path."
+      ],
+      "startMs": 0,
+      "durationMs": 5000,
+      "headline": "A verse is only the beginning.",
+      "visualAction": "Open on an enlarged fragment: \u201ca lamp to my feet\u201d. Its words separate into a line of light, then resolve into the full Psalm quotation. A fine path leads toward the next screen.",
+      "sourceReferences": [
+        "README.md"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "Centered typographic opening with a luminous path and moving quotation fragments",
+        "focus": "A single passage can be the starting point for a connected study session.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 2600,
+            "description": "Quotation fragments converge; the emphasis line grows beneath lamp"
+          }
+        ],
+        "settleStartMs": 2800,
+        "transitionOut": "Use the final 500ms to carry the reference into the next scene",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 1700,
+      "cues": [
+        {
+          "id": "begin-settled",
+          "offsetMs": 2800,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    },
+    {
+      "id": "mark",
+      "scriptBeatId": "mark",
+      "featureIds": [
+        "read",
+        "ink"
+      ],
+      "audienceBenefit": "Read Scripture and add edition-specific handwritten annotations.",
+      "onScreenText": [
+        "Read between your own lines.",
+        "PSALM 119 \u00b7 WEB",
+        "the next faithful step"
+      ],
+      "startMs": 5000,
+      "durationMs": 7000,
+      "headline": "Read between your own lines.",
+      "visualAction": "An angled reader comes forward and straightens. Psalm 119:105 stays prominent; a Pencil tip traces an underline, loops around \u201clamp\u201d, and draws a margin arrow. A handwritten \u201cthe next faithful step\u201d appears. The marked passage stays visible.",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Scripture/ScriptureView.swift",
+        "application/SophiaScriptura/SophiaScriptura/Features/Scripture/Annotations/AnnotationControls.swift"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "Large readable Scripture panel with a slim layer/tool rail; campaign copy in the left margin",
+        "focus": "Read Scripture and add edition-specific handwritten annotations.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 900,
+            "description": "Reader rotates into its settled plane"
+          },
+          {
+            "offsetMs": 900,
+            "durationMs": 2300,
+            "description": "Pencil traces the underline, circle and margin arrow"
+          },
+          {
+            "offsetMs": 2800,
+            "durationMs": 700,
+            "description": "Handwritten reflection is revealed"
+          }
+        ],
+        "settleStartMs": 3700,
+        "transitionOut": "Use the final 500ms to carry the reference into the next scene",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 2800,
+      "cues": [
+        {
+          "id": "mark-settled",
+          "offsetMs": 3700,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    },
+    {
+      "id": "grow",
+      "scriptBeatId": "grow",
+      "featureIds": [
+        "notes"
+      ],
+      "audienceBenefit": "Arrange Scripture, typed reflection and ink; choose from four writing formats.",
+      "onScreenText": [
+        "Give a thought room to grow.",
+        "Your word is a lamp\u2026",
+        "The next faithful step.",
+        "Canvas",
+        "Page",
+        "Prayer",
+        "Journal"
+      ],
+      "startMs": 12000,
+      "durationMs": 7000,
+      "headline": "Give a thought room to grow.",
+      "visualAction": "The verse becomes a quote object on a dotted Canvas. A reflection card arrives; quote and thought move apart into a clear arrangement. A handwritten connector draws between them. A note-format strip reveals Canvas, Page, Prayer and Journal, with Canvas active.",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Notes/Editor/NoteEditorView.swift"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "Full Canvas workspace with large movable objects and a lower note-format strip",
+        "focus": "Arrange Scripture, typed reflection and ink; choose from four writing formats.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 1100,
+            "description": "Verse object moves into Canvas"
+          },
+          {
+            "offsetMs": 900,
+            "durationMs": 1500,
+            "description": "Reflection object slides from overlapping to its own space"
+          },
+          {
+            "offsetMs": 2400,
+            "durationMs": 1100,
+            "description": "Ink connector draws and four note formats reveal"
+          }
+        ],
+        "settleStartMs": 3700,
+        "transitionOut": "Use the final 500ms to carry the reference into the next scene",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 2800,
+      "cues": [
+        {
+          "id": "grow-settled",
+          "offsetMs": 3700,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    },
+    {
+      "id": "ask",
+      "scriptBeatId": "ask",
+      "featureIds": [
+        "companion"
+      ],
+      "audienceBenefit": "Explore a question with selected Scripture context attached.",
+      "onScreenText": [
+        "Let a question open a door.",
+        "What does the lamp image emphasize?",
+        "Light for the next step.",
+        "Reflect on how the image connects guidance with walking.",
+        "Illustrative response \u00b7 BYOK online"
+      ],
+      "startMs": 19000,
+      "durationMs": 7000,
+      "headline": "Let a question open a door.",
+      "visualAction": "The passage reference travels into a Companion attachment chip. The question \u201cWhat does the lamp image emphasize?\u201d types into a user bubble; Send is indicated. A source-informed illustrative response reveals: \u201cLight for the next step. Reflect on how the image connects guidance with walking.\u201d A small label says \u201cIllustrative response \u00b7 BYOK online\u201d.",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Companion/CompanionView.swift"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "Passage card on the left, contextual study conversation on the right",
+        "focus": "Explore a question with selected Scripture context attached.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 900,
+            "description": "Passage chip transfers into the conversation"
+          },
+          {
+            "offsetMs": 900,
+            "durationMs": 1300,
+            "description": "Question types into the user bubble"
+          },
+          {
+            "offsetMs": 2300,
+            "durationMs": 1300,
+            "description": "Illustrative response reveals beneath the question"
+          }
+        ],
+        "settleStartMs": 3800,
+        "transitionOut": "Use the final 500ms to carry the reference into the next scene",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 2700,
+      "cues": [
+        {
+          "id": "ask-settled",
+          "offsetMs": 3800,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    },
+    {
+      "id": "remember",
+      "scriptBeatId": "remember",
+      "featureIds": [
+        "quiz"
+      ],
+      "audienceBenefit": "Review study through a question and reference-linked feedback.",
+      "onScreenText": [
+        "Make room for remembering.",
+        "Psalm 119:105 calls God\u2019s word a lamp.",
+        "True",
+        "False",
+        "Correct"
+      ],
+      "startMs": 26000,
+      "durationMs": 6000,
+      "headline": "Make room for remembering.",
+      "visualAction": "Quiz Me opens to Bible or False. The statement reads \u201cPsalm 119:105 calls God\u2019s word a lamp.\u201d True is selected, Submit answer is indicated, and feedback shows \u201cCorrect\u201d and \u201cPsalm 119:105 \u00b7 WEB\u201d.",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Companion/QuizSessionView.swift"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "Centered quiz card with large statement, two choices and visible feedback",
+        "focus": "Review study through a question and reference-linked feedback.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 900,
+            "description": "Quiz card comes forward"
+          },
+          {
+            "offsetMs": 1300,
+            "durationMs": 700,
+            "description": "True selection fills"
+          },
+          {
+            "offsetMs": 2200,
+            "durationMs": 800,
+            "description": "Submission reveals Correct and the reference"
+          }
+        ],
+        "settleStartMs": 3200,
+        "transitionOut": "Use the final 500ms to carry the reference into the next scene",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 2300,
+      "cues": [
+        {
+          "id": "remember-settled",
+          "offsetMs": 3200,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    },
+    {
+      "id": "connect",
+      "scriptBeatId": "connect",
+      "featureIds": [
+        "collections"
+      ],
+      "audienceBenefit": "Revisit related study artifacts together in a topic collection.",
+      "onScreenText": [
+        "Keep the connections.",
+        "Walking in wisdom",
+        "A lamp to my feet",
+        "The next faithful step",
+        "The lamp image"
+      ],
+      "startMs": 32000,
+      "durationMs": 7000,
+      "headline": "Keep the connections.",
+      "visualAction": "The passage, reflection and conversation arrive as three separate cards. Assign to collection appears; the cards slide into a topic folder titled \u201cWalking in wisdom\u201d. They settle into a tidy collection layout, retaining their type and passage reference.",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Collections/CollectionsStore.swift"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "Cards gather around a topic folder, then reorganize into its contents",
+        "focus": "Revisit related study artifacts together in a topic collection.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 1100,
+            "description": "Three study cards fan into view"
+          },
+          {
+            "offsetMs": 1100,
+            "durationMs": 1600,
+            "description": "Assign action gathers the cards under the folder"
+          },
+          {
+            "offsetMs": 2700,
+            "durationMs": 700,
+            "description": "Cards settle as collection members"
+          }
+        ],
+        "settleStartMs": 3600,
+        "transitionOut": "Use the final 500ms to carry the reference into the next scene",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 2900,
+      "cues": [
+        {
+          "id": "connect-settled",
+          "offsetMs": 3600,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "scriptBeatId": "return",
+      "featureIds": [
+        "activity"
+      ],
+      "audienceBenefit": "Record reading time and revisit local study habits.",
+      "onScreenText": [
+        "A little time. A lasting rhythm.",
+        "15:00",
+        "Reading \u00b7 Psalm 119",
+        "Illustrative study history \u00b7 time condensed"
+      ],
+      "startMs": 39000,
+      "durationMs": 7000,
+      "headline": "A little time. A lasting rhythm.",
+      "visualAction": "An Activity timer advances briefly, then finishes at an illustrative 15:00. A saved Reading session joins the week view; seven bars rise to fictional values and today\u2019s goal ring completes. Caption: \u201cIllustrative study history \u00b7 time condensed\u201d.",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Activity/ActivityStore.swift"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "Large timer ring on the left, weekly chart and saved reading record on the right",
+        "focus": "Record reading time and revisit local study habits.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 1100,
+            "description": "Timer ring advances and timer displays 15:00"
+          },
+          {
+            "offsetMs": 1400,
+            "durationMs": 800,
+            "description": "Finish changes the timer to a saved Reading record"
+          },
+          {
+            "offsetMs": 2300,
+            "durationMs": 1100,
+            "description": "Weekly bars and goal ring settle"
+          }
+        ],
+        "settleStartMs": 3600,
+        "transitionOut": "Use the final 500ms to carry the reference into the next scene",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 2900,
+      "cues": [
+        {
+          "id": "return-settled",
+          "offsetMs": 3600,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    },
+    {
+      "id": "tone",
+      "scriptBeatId": "tone",
+      "featureIds": [
+        "appearance",
+        "audio"
+      ],
+      "audienceBenefit": "Personalize the reading atmosphere and use available Scripture narration.",
+      "onScreenText": [
+        "Find your kind of quiet.",
+        "Quiet Sage",
+        "Sepia Notes",
+        "Firmament\u2019s Library",
+        "Narration where available"
+      ],
+      "startMs": 46000,
+      "durationMs": 6000,
+      "headline": "Find your kind of quiet.",
+      "visualAction": "Reader paper and type change from Quiet Sage to Sepia Notes, then to Firmament\u2019s Library. Preset swatches track the changes. A narration card shows Psalm 119, playback progress, 1\u00d7 and sleep-timer controls. Caption: \u201cNarration where available\u201d. The showcase itself remains silent.",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/DesignSystem/ScriptureAppearance.swift",
+        "application/SophiaScriptura/SophiaScriptura/Features/Scripture/ScriptureNarrationPlayerSheet.swift"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "A close reader view with appearance choices and a narration control strip",
+        "focus": "Personalize the reading atmosphere and use available Scripture narration.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 1100,
+            "description": "Quiet Sage reader settles"
+          },
+          {
+            "offsetMs": 1100,
+            "durationMs": 900,
+            "description": "Transition to Sepia Notes"
+          },
+          {
+            "offsetMs": 2200,
+            "durationMs": 1000,
+            "description": "Transition to Firmament\u2019s Library; narration progress advances"
+          }
+        ],
+        "settleStartMs": 3400,
+        "transitionOut": "Use the final 500ms to carry the reference into the next scene",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 2100,
+      "cues": [
+        {
+          "id": "tone-settled",
+          "offsetMs": 3400,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "scriptBeatId": "end",
+      "featureIds": [
+        "read",
+        "ink",
+        "notes",
+        "companion",
+        "quiz",
+        "collections",
+        "activity"
+      ],
+      "audienceBenefit": "Understand the app as one connected personal study workspace.",
+      "onScreenText": [
+        "Read with attention. Return with purpose.",
+        "Sophia Scriptura",
+        "A personal Bible study workspace for iPad."
+      ],
+      "startMs": 52000,
+      "durationMs": 7000,
+      "headline": "Read with attention. Return with purpose.",
+      "visualAction": "Pull back from the passage into a composed workspace of Scripture, reflection and collection cards. They fan into place around the Sophia app icon, then quiet down behind the final product title. Closing line: \u201cSophia Scriptura\u201d. Supporting copy: \u201cA personal Bible study workspace for iPad.\u201d",
+      "sourceReferences": [
+        "application/SophiaScriptura/SophiaScriptura/Features/Scripture/ScriptureView.swift",
+        "application/SophiaScriptura/SophiaScriptura/Features/Scripture/Annotations/AnnotationControls.swift",
+        "application/SophiaScriptura/SophiaScriptura/Features/Notes/Editor/NoteEditorView.swift",
+        "application/SophiaScriptura/SophiaScriptura/Features/Companion/CompanionView.swift",
+        "application/SophiaScriptura/SophiaScriptura/Features/Companion/QuizSessionView.swift",
+        "application/SophiaScriptura/SophiaScriptura/Features/Collections/CollectionsStore.swift",
+        "application/SophiaScriptura/SophiaScriptura/Features/Activity/ActivityStore.swift"
+      ],
+      "sourcing": "reconstruct",
+      "motion": {
+        "composition": "Composed product finale with the original app icon and three linked study surfaces",
+        "focus": "Understand the app as one connected personal study workspace.",
+        "transitionIn": "Carry the passage identity forward; reveal the new composition from its prior position",
+        "actions": [
+          {
+            "offsetMs": 0,
+            "durationMs": 1300,
+            "description": "Study surfaces fan into a connected workspace"
+          },
+          {
+            "offsetMs": 1600,
+            "durationMs": 1500,
+            "description": "Workspace recedes while product identity comes forward"
+          }
+        ],
+        "settleStartMs": 3400,
+        "transitionOut": "Hold the final identity without looping",
+        "reducedMotion": "Show the settled result immediately; enable manual scene navigation"
+      },
+      "readingHoldMs": 3100,
+      "cues": [
+        {
+          "id": "end-settled",
+          "offsetMs": 3400,
+          "meaning": "Product action result and campaign copy are ready to read"
+        }
+      ]
+    }
+  ]
+}

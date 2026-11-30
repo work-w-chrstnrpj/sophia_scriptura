@@ -489,6 +489,8 @@ struct CompanionConversation: Codable, Identifiable, Hashable, Sendable {
     var passageAnchor: CompanionPassageAnchor?
     var chapterAnchor: CompanionChapterAnchor?
     var trashedAt: Date?
+    /// When the owner last sent a prompt; drives conversation list order.
+    var lastPromptAt: Date?
 
     init(
         id: UUID = UUID(),
@@ -506,7 +508,8 @@ struct CompanionConversation: Codable, Identifiable, Hashable, Sendable {
         composerDraft: String = "",
         passageAnchor: CompanionPassageAnchor? = nil,
         chapterAnchor: CompanionChapterAnchor? = nil,
-        trashedAt: Date? = nil
+        trashedAt: Date? = nil,
+        lastPromptAt: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -524,9 +527,13 @@ struct CompanionConversation: Codable, Identifiable, Hashable, Sendable {
         self.passageAnchor = passageAnchor
         self.chapterAnchor = chapterAnchor
         self.trashedAt = trashedAt
+        self.lastPromptAt = lastPromptAt
     }
 
     var isTrashed: Bool { trashedAt != nil }
+
+    /// Last prompt time, or creation time for a conversation that has no prompt yet.
+    var promptRecency: Date { lastPromptAt ?? createdAt }
 }
 
 enum CompanionMessageRole: String, Codable, Sendable {

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bravado"
+  short_description: "Create animated project showcases for the web"
+  default_prompt: "Use $bravado to turn this project into an embeddable animated showcase."

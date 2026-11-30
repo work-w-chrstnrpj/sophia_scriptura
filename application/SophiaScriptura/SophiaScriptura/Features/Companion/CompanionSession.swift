@@ -83,6 +83,8 @@ final class CompanionSession: ObservableObject {
     var revision = 0
     var writeChain: Task<Void, Never>?
     var activeStreamTask: Task<Void, Never>?
+    /// Names a conversation from its opening question; kept so tests can await it.
+    var titleGenerationTask: Task<Void, Never>?
     var quizCacheWarmTask: Task<Void, Never>?
     var quizCacheRetryTask: Task<Void, Never>?
     var quizCachePriorityTypes: [QuizType] = []
@@ -305,6 +307,7 @@ final class CompanionSession: ObservableObject {
         guard var conversation = conversations.first(where: { $0.id == conversationID }),
               let config = providerRecord(for: providerConfigID),
               let adapter = registry.adapter(id: config.adapterID) else { return }
+        guard conversation.providerConfigID != providerConfigID || conversation.modelID != modelID else { return }
         conversation.providerConfigID = providerConfigID
         conversation.providerAdapterID = config.adapterID
         conversation.modelID = modelID
@@ -329,11 +332,16 @@ final class CompanionSession: ObservableObject {
     }
 
     var activeConversations: [CompanionConversation] {
-        conversations.filter { $0.state == .active && !$0.isTrashed }.sorted { $0.updatedAt > $1.updatedAt }
+        conversations.filter { $0.state == .active && !$0.isTrashed }.sorted(by: Self.mostRecentPromptFirst)
     }
 
     var archivedConversations: [CompanionConversation] {
-        conversations.filter { $0.state == .archived && !$0.isTrashed }.sorted { $0.updatedAt > $1.updatedAt }
+        conversations.filter { $0.state == .archived && !$0.isTrashed }.sorted(by: Self.mostRecentPromptFirst)
+    }
+
+    /// List order follows the most recent prompt sent, so opening or editing a conversation keeps its place.
+    static func mostRecentPromptFirst(_ lhs: CompanionConversation, _ rhs: CompanionConversation) -> Bool {
+        lhs.promptRecency == rhs.promptRecency ? lhs.id.uuidString < rhs.id.uuidString : lhs.promptRecency > rhs.promptRecency
     }
 
     var trashedConversations: [CompanionConversation] {
@@ -617,8 +625,10 @@ final class CompanionSession: ObservableObject {
         composerText = ""
         conversation.composerDraft = ""
         conversation.updatedAt = Date()
+        conversation.lastPromptAt = userMessage.createdAt
         let previousTitle = conversation.title
-        if previousTitle == CompanionConversationTitle.untitled {
+        let needsGeneratedTitle = previousTitle == CompanionConversationTitle.untitled
+        if needsGeneratedTitle {
             conversation.title = CompanionConversationTitle.fromQuestion(visibleText)
         }
         replaceConversation(conversation)
@@ -659,6 +669,59 @@ final class CompanionSession: ObservableObject {
             await MainActor.run { self.scheduleSave() }
         }
         await activeStreamTask?.value
+        if needsGeneratedTitle {
+            requestGeneratedTitle(
+                conversationID: conversationID,
+                provisionalTitle: conversation.title,
+                question: visibleText,
+                adapter: adapter,
+                apiKey: apiKey,
+                modelID: conversation.modelID
+            )
+        }
+    }
+
+    /// Asks the conversation's model for a short title. The provisional title stays if the request
+    /// fails, returns nothing usable, or the owner renamed the conversation in the meantime.
+    private func requestGeneratedTitle(
+        conversationID: UUID,
+        provisionalTitle: String,
+        question: String,
+        adapter: any LLMProviderAdapter,
+        apiKey: String,
+        modelID: String
+    ) {
+        let request = LLMCompletionRequest(
+            modelID: modelID,
+            systemInstruction: CompanionConversationTitle.generationInstruction,
+            turns: [LLMChatTurn(role: .user, content: String(question.prefix(2_000)))]
+        )
+        titleGenerationTask = Task {
+            var reply = ""
+            do {
+                for try await event in adapter.streamCompletion(apiKey: apiKey, request: request) {
+                    if Task.isCancelled { return }
+                    switch event {
+                    case .textDelta(let delta):
+                        reply += delta
+                    case .refused, .failed:
+                        return
+                    case .responseStarted, .modelSubstituted, .sourceEvidence, .completed:
+                        break
+                    }
+                }
+            } catch {
+                return
+            }
+            guard let title = CompanionConversationTitle.parseGenerated(reply) else { return }
+            await MainActor.run {
+                guard let index = self.conversations.firstIndex(where: { $0.id == conversationID }),
+                      self.conversations[index].title == provisionalTitle else { return }
+                self.conversations[index].title = title
+                self.syncCollections(self.conversations[index])
+                self.scheduleSave()
+            }
+        }
     }
 
     func cancelStreaming() {
@@ -887,7 +950,16 @@ final class CompanionSession: ObservableObject {
     }
 
     func apply(_ snapshot: CompanionSnapshot) {
-        conversations = snapshot.conversations.sorted { $0.updatedAt > $1.updatedAt }
+        var latestPrompt: [UUID: Date] = [:]
+        for message in snapshot.messages where message.role == .user {
+            latestPrompt[message.conversationID] = max(latestPrompt[message.conversationID] ?? message.createdAt, message.createdAt)
+        }
+        conversations = snapshot.conversations.map { conversation in
+            var conversation = conversation
+            // Backfill older conversations so their place comes from the last prompt, not the last edit.
+            if conversation.lastPromptAt == nil { conversation.lastPromptAt = latestPrompt[conversation.id] }
+            return conversation
+        }.sorted(by: Self.mostRecentPromptFirst)
         messages = snapshot.messages
         providerConfigurations = snapshot.providerConfigurations
         attachments = snapshot.attachments

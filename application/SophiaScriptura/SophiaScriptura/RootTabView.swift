@@ -374,7 +374,7 @@ struct RootTabView: View {
     var body: some View {
         studyLifecycleContent
         .onChange(of: companion.resolvedSharedRoute()) { _, _ in sophy.syncRoute(companion) }
-        .onChange(of: notes.snapshot.notes) { _, _ in collections.link(notes: notes.snapshot.notes); sophy.privacyChanged(collections: collections, notes: notes) }
+        .onChange(of: notes.libraryRevision) { _, _ in collections.link(notes: notes.snapshot.notes); sophy.privacyChanged(collections: collections, notes: notes) }
         .onChange(of: collections.collections) { _, _ in sophy.privacyChanged(collections: collections, notes: notes) }
         .onChange(of: collections.memberships) { _, _ in sophy.privacyChanged(collections: collections, notes: notes) }
         .onChange(of: companion.reviewingLinks) { _, links in activity.importQuizStudyLinks(links) }

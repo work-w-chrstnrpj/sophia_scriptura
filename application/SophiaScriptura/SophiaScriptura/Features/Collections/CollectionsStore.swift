@@ -4,7 +4,9 @@ import CryptoKit
 
 @MainActor
 final class CollectionsStore: ObservableObject {
-    @Published private(set) var collections: [StudyCollection]
+    @Published private(set) var collections: [StudyCollection] { didSet { hiddenFoldersCache = nil } }
+    /// `folderIDsHiddenFromNotes()` walks every folder; editors call it many times per refresh.
+    private var hiddenFoldersCache: (unlocked: Set<ItemProtectionSession.Domain>, credential: UUID?, at: Date, value: Set<UUID>)?
     @Published private(set) var artifacts: [CollectionArtifact]
     @Published private(set) var memberships: Set<CollectionMembership>
     @Published private(set) var pointsToPonder: [PointToPonder] = []
@@ -159,15 +161,26 @@ final class CollectionsStore: ObservableObject {
 
     /// Locked folders plus every nested folder beneath them. The walk has no depth limit.
     func folderIDsHiddenFromNotes() -> Set<UUID> {
+        let now = Date()
+        if let cache = hiddenFoldersCache, cache.unlocked == protection.unlocked, cache.credential == protection.credential?.id,
+           now.timeIntervalSince(cache.at) < 0.5 { return cache.value }
+        let value = computeFolderIDsHiddenFromNotes()
+        hiddenFoldersCache = (protection.unlocked, protection.credential?.id, now, value)
+        return value
+    }
+    private func computeFolderIDsHiddenFromNotes() -> Set<UUID> {
         var hidden = Set<UUID>()
         var pending: [UUID] = []
         for folder in collections where !folder.isUnfiled && protection.isLocked(folder.protectionID, in: .collections) {
             if hidden.insert(folder.id).inserted { pending.append(folder.id) }
         }
+        guard !pending.isEmpty else { return hidden }
+        var children: [UUID: [UUID]] = [:]
+        for child in collections where child.id != StudyCollection.unfiledID {
+            if let parent = child.parentID { children[parent, default: []].append(child.id) }
+        }
         while let current = pending.popLast() {
-            for child in collections where child.parentID == current && child.id != StudyCollection.unfiledID {
-                if hidden.insert(child.id).inserted { pending.append(child.id) }
-            }
+            for child in children[current] ?? [] where hidden.insert(child).inserted { pending.append(child) }
         }
         return hidden
     }
@@ -852,9 +865,13 @@ final class CollectionsStore: ObservableObject {
     }
 
     func link(notes: [NoteDocument]) {
-        linkedNoteAccess = Dictionary(uniqueKeysWithValues: notes.map { ($0.id, $0.access) })
-        linkedNoteBindings = Dictionary(uniqueKeysWithValues: notes.compactMap { note in note.protectionID.map { (note.id, $0) } })
-        linkedNoteIDs = Set(notes.filter(\.isActiveInLibrary).map(\.id))
+        // Assign only real changes so observers of these values are not invalidated needlessly.
+        let access = Dictionary(uniqueKeysWithValues: notes.map { ($0.id, $0.access) })
+        let bindings = Dictionary(uniqueKeysWithValues: notes.compactMap { note in note.protectionID.map { (note.id, $0) } })
+        let ids = Set(notes.filter(\.isActiveInLibrary).map(\.id))
+        if linkedNoteAccess != access { linkedNoteAccess = access }
+        if linkedNoteBindings != bindings { linkedNoteBindings = bindings }
+        if linkedNoteIDs != ids { linkedNoteIDs = ids }
     }
 
     func load() async {

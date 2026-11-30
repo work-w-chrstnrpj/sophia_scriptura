@@ -21,6 +21,8 @@ struct StudyPlan: Codable, Equatable, Identifiable, Sendable {
     var travelerOutfitColor: CollectionAccent?
     var travelerBackdrop: PlanTravelerBackdrop?
     var travelerEquipment: PlanTravelerEquipment?
+    /// How days appear in the Plan overview; missing means List.
+    var viewLayout: PlanLayout?
     var access = StudyAccessRequirements()
     var createdAt = Date()
     var modifiedAt = Date()
@@ -31,6 +33,8 @@ struct StudyPlan: Codable, Equatable, Identifiable, Sendable {
     var completedSectionCount: Int { sections.filter { !$0.items.isEmpty && $0.items.allSatisfy { $0.completedAt != nil } }.count }
     var completedCount: Int { items.filter { $0.completedAt != nil }.count }
     var isComplete: Bool { !sections.isEmpty && completedSectionCount == sections.count }
+    /// The earliest day that still has unfinished assignments: where an opened Plan lands.
+    var nextUnfinishedSectionID: UUID? { sections.first { !$0.items.isEmpty && !$0.isCompleted }?.id }
     func sectionTitle(_ index: Int) -> String { sections[index].title ?? "\(sectionPrefix) \(index + 1)" }
     func validate() throws {
         guard revision >= 0, title == title.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -87,6 +91,8 @@ struct StudyPlan: Codable, Equatable, Identifiable, Sendable {
 }
 struct PlanSection: Codable, Equatable, Identifiable, Sendable {
     var id = UUID()
+    /// A finished day is locked: its checks change only through Reset.
+    var isCompleted: Bool { !items.isEmpty && items.allSatisfy { $0.completedAt != nil } }
     var materialsFolderID: UUID?
     var title: String?
     var items: [PlanItem] = []
@@ -165,4 +171,9 @@ struct RetainedPlanAccess: Codable, Equatable, Sendable {
     var lastTitle: String
     var access: StudyAccessRequirements
     var detachedAt: Date?
+}
+
+enum PlanLayout: String, Codable, CaseIterable, Identifiable, Sendable {
+    case list = "List", carousel = "Carousel", tile = "Tile"
+    var id: String { rawValue }
 }

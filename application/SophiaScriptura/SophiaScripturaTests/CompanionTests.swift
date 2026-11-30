@@ -359,8 +359,10 @@ final class CompanionTests: XCTestCase {
         let id = try XCTUnwrap(session.createConversation())
         session.updateComposerDraft("What does grace mean\n   in Romans?")
         await session.sendMessage()
-        XCTAssertEqual(session.selectedConversation?.title, "What does grace mean in Romans?")
-        XCTAssertEqual(collectionTitles[id], "What does grace mean in Romans?")
+        await session.titleGenerationTask?.value
+        // The mock model replies "Hello from Sophia." to the naming request.
+        XCTAssertEqual(session.selectedConversation?.title, "Hello from Sophia")
+        XCTAssertEqual(collectionTitles[id], "Hello from Sophia")
 
         session.renameConversation(id, title: "Grace in Romans")
         session.updateComposerDraft("How can I apply it?")
@@ -372,6 +374,50 @@ final class CompanionTests: XCTestCase {
             "What does the parable teach about trusting God when circumstances change unexpectedly?"
         )
         XCTAssertEqual(title, "What does the parable teach about trusting God when circumstances…")
+    }
+
+    func testGeneratedTitleParsingStripsWrappersAndRejectsEmptyReplies() {
+        XCTAssertEqual(CompanionConversationTitle.parseGenerated("Title: \"Grace in Romans 5.\"\nExtra"), "Grace in Romans 5")
+        XCTAssertEqual(CompanionConversationTitle.parseGenerated("\n  **Faith and Works**  "), "Faith and Works")
+        XCTAssertNil(CompanionConversationTitle.parseGenerated("  \n \"\" "))
+        XCTAssertNil(CompanionConversationTitle.parseGenerated(String(repeating: "word ", count: 60)))
+    }
+
+    func testGeneratedTitleDoesNotReplaceOwnerRename() async throws {
+        let session = CompanionSession(presetCatalog: try PromptPresetCatalog.bundled(),
+            credentials: InMemoryCompanionCredentialsStore(),
+            registry: ProviderRegistry(adapters: [MockLLMProviderAdapter()]))
+        try session.saveProviderKey("fixture-key", adapterID: "mock", accountLabel: "Test")
+        let id = try XCTUnwrap(session.createConversation())
+        session.updateComposerDraft("Who wrote Hebrews?")
+        await session.sendMessage()
+        session.renameConversation(id, title: "My Hebrews notes")
+        await session.titleGenerationTask?.value
+        XCTAssertEqual(session.selectedConversation?.title, "My Hebrews notes")
+    }
+
+    func testConversationOrderFollowsLastPromptNotOpeningOrEditing() async throws {
+        let session = CompanionSession(presetCatalog: try PromptPresetCatalog.bundled(),
+            credentials: InMemoryCompanionCredentialsStore(),
+            registry: ProviderRegistry(adapters: [MockLLMProviderAdapter()]))
+        try session.saveProviderKey("fixture-key", adapterID: "mock", accountLabel: "Test")
+        let older = try XCTUnwrap(session.createConversation())
+        session.updateComposerDraft("First question")
+        await session.sendMessage()
+        let newer = try XCTUnwrap(session.createConversation())
+        session.updateComposerDraft("Second question")
+        await session.sendMessage()
+        XCTAssertEqual(session.activeConversations.prefix(2).map(\.id), [newer, older])
+
+        session.selectConversation(older)
+        let conversation = try XCTUnwrap(session.selectedConversation)
+        session.updateConversationRouting(conversationID: older, providerConfigID: conversation.providerConfigID, modelID: "mock-fast")
+        session.renameConversation(older, title: "Renamed")
+        XCTAssertEqual(session.activeConversations.prefix(2).map(\.id), [newer, older])
+
+        session.updateComposerDraft("Follow-up")
+        await session.sendMessage()
+        XCTAssertEqual(session.activeConversations.prefix(2).map(\.id), [older, newer])
     }
 
     func testPlanContextTitleIsAvailableBeforeSendAndRemainsAfterClosing() async throws {

@@ -127,8 +127,11 @@ import SwiftUI
     }
     func toggleCompletion(sectionID: UUID, itemID: UUID) {
         guard !saving, let s = draft.sections.firstIndex(where: { $0.id == sectionID }),
-              let i = draft.sections[s].items.firstIndex(where: { $0.id == itemID }) else { return }
-        draft.sections[s].items[i].completedAt = draft.sections[s].items[i].completedAt == nil ? Date() : nil
+              let i = draft.sections[s].items.firstIndex(where: { $0.id == itemID }),
+              !draft.sections[s].isCompleted else { return }
+        let wasDone = draft.sections[s].items[i].completedAt != nil
+        draft.sections[s].items[i].completedAt = wasDone ? nil : Date()
+        if wasDone, let c = draft.cursor, c.kind == .planSummary || (c.kind == .sectionSummary && c.sectionID == sectionID) { draft.cursor = nil }
         changed()
     }
     func removeItems(_ ids: [UUID], from sectionID: UUID) {
@@ -148,10 +151,13 @@ import SwiftUI
         draft.sections[target].items.append(item); changed()
     }
     func moveSections(from source: IndexSet, to target: Int, renderedIDs: [UUID]) {
-        guard !saving, Set(draft.sections.map(\.id)) == Set(renderedIDs), validMove(source, target, count: renderedIDs.count) else { return }
-        let order = reorderedIDs(source, target, renderedIDs: renderedIDs)
+        let rendered = Set(renderedIDs)
+        guard !saving, rendered.count == renderedIDs.count, rendered.isSubset(of: draft.sections.map(\.id)),
+              validMove(source, target, count: renderedIDs.count) else { return }
+        // Hidden (completed) days keep their slots; only the shown days trade places.
+        var order = reorderedIDs(source, target, renderedIDs: renderedIDs).makeIterator()
         let sections = Dictionary(uniqueKeysWithValues: draft.sections.map { ($0.id, $0) })
-        draft.sections = order.compactMap { sections[$0] }; changed()
+        draft.sections = draft.sections.compactMap { rendered.contains($0.id) ? order.next().flatMap { sections[$0] } : $0 }; changed()
     }
     func moveItems(in sectionID: UUID, from source: IndexSet, to target: Int, renderedIDs: [UUID]) {
         guard !saving, let s = draft.sections.firstIndex(where: { $0.id == sectionID }),

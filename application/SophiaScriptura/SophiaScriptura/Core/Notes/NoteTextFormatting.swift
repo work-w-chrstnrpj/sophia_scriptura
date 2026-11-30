@@ -363,10 +363,16 @@ enum NoteTextFormatting {
 
     static func inspectionRange(in body: String, selection: NSRange) -> NSRange {
         if selection.length > 0 { return selection }
-        let length = body.utf16.count
+        let text = body as NSString
+        let length = text.length
         guard length > 0 else { return NSRange(location: 0, length: 0) }
-        let index = min(max(0, selection.location), length - 1)
-        return NSRange(location: index, length: 1)
+        let caret = min(max(0, selection.location), length)
+        let newline: unichar = 10
+        // Like Apple Notes, a caret reports the style of the character it follows, so a caret at the
+        // end of a formatted line shows that line's style rather than the newline's.
+        if caret > 0, text.character(at: caret - 1) != newline { return NSRange(location: caret - 1, length: 1) }
+        if caret < length, text.character(at: caret) != newline { return NSRange(location: caret, length: 1) }
+        return NSRange(location: caret, length: 0)
     }
 
     static func activeState(formatting spans: [NoteTextSpan], body: String, selection: NSRange) -> ActiveState {

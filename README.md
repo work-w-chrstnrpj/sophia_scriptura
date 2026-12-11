@@ -291,8 +291,10 @@ the [deployment guide](docs/deployment/deployment.md).
 
 ## Project status and verification
 
-The current release is **[v1.10.0](docs/releases/v1.10.0.md), build 37**, dated
-**2026-11-30**. Companion names new conversations with a generated title and lists them by
+The current release is **[v1.11.0](docs/releases/v1.11.0.md), build 38**, dated
+**2026-12-11**. Every appearance preset except Old Paper has a textured, softly lit
+background, with Background light and Light reach sliders in Settings.
+In v1.10.0, Companion names new conversations with a generated title and lists them by
 last prompt, Plans open at the next unfinished day and Plan Edit can hide completed days,
 the Notes format popover shows the active style, and note typing is faster.
 In v1.9.0, Plan verse ranges use bounded scroll wheels, Plans can be shown as a List,

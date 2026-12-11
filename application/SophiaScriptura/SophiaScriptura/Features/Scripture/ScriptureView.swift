@@ -165,7 +165,7 @@ struct ScriptureView: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: confirmDeleteLayer)
-        .background(Color(palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(appearance: appearance, palette: palette).ignoresSafeArea())
         .animation(.easeOut(duration:0.18),value:picker != nil)
         .task {
             session.beforeNavigation = { [weak annotations] in

@@ -625,12 +625,12 @@ struct CompanionConversationView: View {
                 }
             }
         }
-        .background(Color(theme.palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(theme: theme).ignoresSafeArea())
         .foregroundStyle(Color(theme.palette.ink))
         .navigationTitle(liveConversation.title)
         .navigationBarTitleDisplayMode(compact ? .inline : .automatic)
         .toolbarBackground(Color(theme.palette.paper), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarBackground(theme.appearance.isTextured ? .automatic : .visible, for: .navigationBar)
         .toolbar {
             if let columnVisibility {
                 ToolbarItem(placement: .topBarTrailing) {

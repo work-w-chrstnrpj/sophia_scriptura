@@ -71,7 +71,7 @@ struct ReaderPalette {
     var soft: UIColor { ink.withAlphaComponent(0.07) }
     /// Opaque card surface: the page tone nudged toward ink, so shadows never bleed through.
     var card: UIColor { paper.blended(with: ink, amount: isDarkPaper ? 0.06 : 0.025) }
-    private var isDarkPaper: Bool {
+    var isDarkPaper: Bool {
         var white: CGFloat = 0
         paper.getWhite(&white, alpha: nil)
         return white < 0.5
@@ -85,7 +85,7 @@ struct ReaderPalette {
     }
 }
 
-private extension UIColor {
+extension UIColor {
     func blended(with other: UIColor, amount: CGFloat) -> UIColor {
         var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
         var (r2, g2, b2, a2): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)

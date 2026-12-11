@@ -10,7 +10,7 @@ struct MeditationJourneyView: View {
 
     var body: some View {
         ZStack {
-            Color(theme.palette.paper).ignoresSafeArea()
+            AppBackdrop(theme: theme).ignoresSafeArea()
             if coordinator.isLoading {
                 ProgressView("Preparing Scripture Contemplation…")
                     .font(.headline)

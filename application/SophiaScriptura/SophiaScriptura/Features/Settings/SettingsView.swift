@@ -415,6 +415,87 @@ struct SettingsView: View {
                     .accessibilityIdentifier("preset." + appearance.rawValue)
                     .accessibilityAddTraits(reader.preferences.appearance == appearance ? [.isSelected] : [])
                 }
+                backgroundLightControl
+            }
+        }
+    }
+
+    /// Strength and reach of the soft light behind textured presets; lower either when light text feels hard to read.
+    private var backgroundLightControl: some View {
+        let textured = reader.preferences.appearance.isTextured
+        let level = reader.preferences.backgroundLightLevel
+        let reach = reader.preferences.backgroundLightReachLevel
+        return VStack(alignment: .leading, spacing: 8) {
+            Divider().overlay(Color(theme.palette.rule))
+            lightSlider(
+                title: "Background light",
+                valueText: level == 0 ? "Off" : "\(Int((level * 100).rounded()))%",
+                accessibilityValue: level == 0 ? "Off" : "\(Int((level * 100).rounded())) percent",
+                identifier: "settings.backgroundLight",
+                lowIcon: "sun.min", highIcon: "sun.max",
+                value: level, range: ReaderPreferences.backgroundLightRange
+            ) { preferences, value in
+                // Snap near the default so 100% is easy to return to.
+                preferences.backgroundLight = abs(value - 1) < 0.05 ? 1 : value
+            }
+            lightSlider(
+                title: "Light reach",
+                valueText: reach >= 1 ? "Full page" : "\(Int((reach * 100).rounded()))%",
+                accessibilityValue: reach >= 1 ? "Full page" : "\(Int((reach * 100).rounded())) percent",
+                identifier: "settings.backgroundLightReach",
+                lowIcon: "arrow.up.right.circle", highIcon: "rectangle.expand.vertical",
+                value: reach, range: ReaderPreferences.backgroundLightReachRange
+            ) { preferences, value in
+                preferences.backgroundLightReach = value > 0.97 ? 1 : value
+            }
+            .padding(.top, 6)
+            .disabled(level == 0)
+            .opacity(level == 0 ? 0.55 : 1)
+            Text(textured
+                 ? "Lower the light, or pull it back toward the top-right corner, if text is hard to read. 100% and Full page match the preset’s design."
+                 : "Old Paper keeps a plain page, so these have no effect until you choose another preset.")
+                .font(.footnote)
+                .foregroundStyle(Color(theme.palette.secondary))
+        }
+        .disabled(!textured)
+        .opacity(textured ? 1 : 0.55)
+        .padding(.top, 4)
+    }
+
+    private func lightSlider(
+        title: String, valueText: String, accessibilityValue: String, identifier: String,
+        lowIcon: String, highIcon: String, value: Double, range: ClosedRange<Double>,
+        update: @escaping (inout ReaderPreferences, Double) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(Color(theme.palette.ink))
+                Spacer()
+                Text(valueText)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Color(theme.palette.secondary))
+            }
+            HStack(spacing: 12) {
+                Image(systemName: lowIcon)
+                    .foregroundStyle(Color(theme.palette.secondary))
+                    .accessibilityHidden(true)
+                Slider(value: Binding(
+                    get: { value },
+                    set: { newValue in
+                        var preferences = reader.preferences
+                        update(&preferences, newValue)
+                        reader.updatePreferences(preferences)
+                    }
+                ), in: range, step: 0.05)
+                .tint(Color(theme.palette.accent))
+                .accessibilityLabel(title)
+                .accessibilityValue(accessibilityValue)
+                .accessibilityIdentifier(identifier)
+                Image(systemName: highIcon)
+                    .foregroundStyle(Color(theme.palette.secondary))
+                    .accessibilityHidden(true)
             }
         }
     }

@@ -4,6 +4,10 @@ import SwiftUI
 struct AppTheme: Equatable {
     var appearance: ScriptureAppearance = .oldPaper
     var dark = false
+    /// Multiplier for the textured presets' background light (see `AppBackdrop`).
+    var backgroundLight: Double = 1
+    /// How far that light spreads from the top-right corner (1 = the showcase's full reach).
+    var backgroundLightReach: Double = 1
     var palette: ReaderPalette { appearance.palette(dark: dark) }
     var traits: UITraitCollection { UITraitCollection(userInterfaceStyle: dark ? .dark : .light) }
 }
@@ -19,10 +23,11 @@ private struct AppSurface: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background(Color(theme.palette.paper).ignoresSafeArea())
+            .background(AppBackdrop(theme: theme).ignoresSafeArea())
             .foregroundStyle(Color(theme.palette.ink))
             .toolbarBackground(Color(theme.palette.paper), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            // Textured presets let the light show through the bar at rest; it turns solid once content scrolls under it.
+            .toolbarBackground(theme.appearance.isTextured ? .automatic : .visible, for: .navigationBar)
     }
 }
 extension View {

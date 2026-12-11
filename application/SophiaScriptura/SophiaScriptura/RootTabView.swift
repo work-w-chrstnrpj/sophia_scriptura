@@ -26,7 +26,10 @@ struct RootTabView: View {
     @State private var chrome = ShellChromeState()
     @State private var swipeActions = StudySwipeCoordinator()
     private var theme: AppTheme {
-        AppTheme(appearance: reader.preferences.appearance, dark: reader.preferences.theme == "dark" || (reader.preferences.theme == "system" && colorScheme == .dark))
+        AppTheme(appearance: reader.preferences.appearance,
+                 dark: reader.preferences.theme == "dark" || (reader.preferences.theme == "system" && colorScheme == .dark),
+                 backgroundLight: reader.preferences.backgroundLightLevel,
+                 backgroundLightReach: reader.preferences.backgroundLightReachLevel)
     }
     private var palette: ReaderPalette { theme.palette }
     @State private var annotations = AnnotationSession()
@@ -240,7 +243,7 @@ struct RootTabView: View {
         .sheet(isPresented: $showShellNewCollection) {
             CollectionEditorSheet(store: collections, parentID: nil)
         }
-        .background(Color(palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(theme: theme).ignoresSafeArea())
         .background(ScrollActivityObserver(onActivity: {
             chrome.reveal()
             sophy.noteUserActivity()

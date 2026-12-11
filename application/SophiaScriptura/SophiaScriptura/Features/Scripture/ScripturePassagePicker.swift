@@ -70,7 +70,7 @@ struct ScripturePassagePicker: View {
             .toolbarBackground(Color(palette.paper), for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
         }
-        .background(Color(palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(appearance: appearance, palette: palette).ignoresSafeArea())
     }
     private func chapters(_ book: ScriptureBook) -> some View {
         ScrollView {
@@ -85,7 +85,7 @@ struct ScripturePassagePicker: View {
             }.padding(24)
         }
         .navigationTitle("\(book.title) · Chapter")
-        .background(Color(palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(appearance: appearance, palette: palette).ignoresSafeArea())
         .toolbarBackground(Color(palette.paper), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
     }
@@ -126,7 +126,7 @@ private struct VersePicker: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(appearance: session.preferences.appearance, palette: palette).ignoresSafeArea())
         .foregroundStyle(Color(palette.ink))
         .tint(Color(palette.accent))
         .navigationTitle("\(book.title) \(chapter) · Verse")

@@ -105,7 +105,7 @@ struct ScriptureTranslationPickerView: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .task { await session.refreshTranslations() }
         }
-        .background(Color(palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(appearance: appearance, palette: palette).ignoresSafeArea())
     }
 
     @ViewBuilder

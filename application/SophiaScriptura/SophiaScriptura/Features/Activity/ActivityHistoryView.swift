@@ -40,7 +40,7 @@ struct ActivityHistoryView: View {
         }
         .listStyle(.plain)
         .appSurface()
-        .background(Color(theme.palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(theme: theme).ignoresSafeArea())
         .navigationTitle(modeFilter == ActivityModeID.meditating.id ? "Scripture Contemplation" : "Activity History")
         .toolbarBackground(Color(theme.palette.paper), for: .navigationBar)
     }

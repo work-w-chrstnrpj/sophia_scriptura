@@ -225,7 +225,7 @@ struct ActivityView: View {
             .contentMargins(.bottom, 160, for: .scrollContent)
             .accessibilityIdentifier("activity.content")
             .scrollContentBackground(.hidden)
-            .background(Color(theme.palette.paper).ignoresSafeArea())
+            .background(AppBackdrop(theme: theme).ignoresSafeArea())
             .foregroundStyle(Color(theme.palette.ink))
             .toolbar(.hidden, for: .navigationBar)
             .alert("Activity", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
@@ -346,7 +346,7 @@ struct ActivityView: View {
                 if store.startRequestID != nil { showingStart = true; store.clearStartRequest() }
             }
         }
-        .background(Color(theme.palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(theme: theme).ignoresSafeArea())
     }
 
     private var liveActivityNotice: String? {

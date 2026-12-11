@@ -209,6 +209,20 @@ struct ReaderPreferences: Codable, Equatable, Sendable {
     var controlsExpanded = true
     // Optional for backward-compatible decoding of existing reader snapshots.
     var appearancePreset: String? = nil
+    /// Strength of the textured presets' background light, 0 (off) to 1.5; nil means the default 1.
+    /// Optional for backward-compatible decoding of existing reader snapshots.
+    var backgroundLight: Double? = nil
+    static let backgroundLightRange: ClosedRange<Double> = 0...1.5
+    var backgroundLightLevel: Double {
+        min(max(backgroundLight ?? 1, Self.backgroundLightRange.lowerBound), Self.backgroundLightRange.upperBound)
+    }
+    /// How far the background light spreads from the top-right corner, 0.3 (corner only) to 1 (most of the page);
+    /// nil means the default 1. Optional for backward-compatible decoding.
+    var backgroundLightReach: Double? = nil
+    static let backgroundLightReachRange: ClosedRange<Double> = 0.3...1
+    var backgroundLightReachLevel: Double {
+        min(max(backgroundLightReach ?? 1, Self.backgroundLightReachRange.lowerBound), Self.backgroundLightReachRange.upperBound)
+    }
     static let typefaces = ["Georgia", "Palatino", "System"]
     var validated: Self {
         var result = self

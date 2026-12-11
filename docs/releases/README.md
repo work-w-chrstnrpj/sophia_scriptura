@@ -12,6 +12,7 @@ policy unless explicitly authorized.
 
 | Version | Date | Summary | Notes |
 | --- | --- | --- | --- |
+| [v1.11.0](https://github.com/work-w-chrstnrpj/sophia_scriptura/releases/tag/v1.11.0) | 2026-12-11 | Textured, softly lit background for every preset except Old Paper; Background light and Light reach sliders | [Release notes](v1.11.0.md) |
 | [v1.10.0](https://github.com/work-w-chrstnrpj/sophia_scriptura/releases/tag/v1.10.0) | 2026-11-30 | Generated Companion titles and last-prompt order, Plans open at the next unfinished day, Hide completed days, active styles in the Notes format popover, faster typing, snapshot pruning | [Release notes](v1.10.0.md) |
 | [v1.9.0](https://github.com/work-w-chrstnrpj/sophia_scriptura/releases/tag/v1.9.0) | 2026-11-12 | Verse wheels, Plan List/Carousel/Tile views, locked completed days, per-version Pencil layers, Hide Plan notes | [Release notes](v1.9.0.md) |
 | [v1.8.1](https://github.com/work-w-chrstnrpj/sophia_scriptura/releases/tag/v1.8.1) | 2026-11-09 | Plan conversations become Plan assignments; Qwen International free-quota priority and fallback | [Release notes](v1.8.1.md) |

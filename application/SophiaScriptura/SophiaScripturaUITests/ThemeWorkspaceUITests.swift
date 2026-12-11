@@ -49,10 +49,14 @@ final class ThemeWorkspaceUITests: XCTestCase {
     }
     private func assertThemeBackground(_ app: XCUIApplication, name: String) {
         let image = capture(app, name), width = CGFloat(image.cgImage!.width), height = CGFloat(image.cgImage!.height)
-        // Empty status-bar center and bottom corner must use the same green-tinted paper.
-        for point in [CGPoint(x: width * 0.5, y: 8), CGPoint(x: 8, y: height - 8)] {
-            let values = pixels(image, rect: CGRect(origin: point, size: CGSize(width: 2, height: 2)))
-            for (channel, expected) in [32, 37, 34].enumerated() { XCTAssertEqual(Double(values[channel]), Double(expected), accuracy: 8, name) }
+        // The bottom-left corner lies outside the background light, so it shows the plain green-tinted paper.
+        let paper = pixels(image, rect: CGRect(origin: CGPoint(x: 8, y: height - 8), size: CGSize(width: 2, height: 2)))
+        for (channel, expected) in [32, 37, 34].enumerated() { XCTAssertEqual(Double(paper[channel]), Double(expected), accuracy: 8, name) }
+        // The empty status-bar center sits under the light: the same paper, lifted but still dark.
+        let lit = pixels(image, rect: CGRect(origin: CGPoint(x: width * 0.5, y: 8), size: CGSize(width: 2, height: 2)))
+        for channel in 0..<3 {
+            XCTAssertGreaterThanOrEqual(Double(lit[channel]), Double(paper[channel]) - 4, name)
+            XCTAssertLessThanOrEqual(Double(lit[channel]), Double(paper[channel]) + 30, name)
         }
     }
     func testSpringLeafThemeAcrossAllTabsAndScreenEdges() {

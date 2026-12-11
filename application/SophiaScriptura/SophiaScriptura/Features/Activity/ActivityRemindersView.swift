@@ -131,7 +131,7 @@ struct ActivityReminderHistoryView: View {
         }
         .listStyle(.plain)
         .appSurface()
-        .background(Color(theme.palette.paper).ignoresSafeArea())
+        .background(AppBackdrop(theme: theme).ignoresSafeArea())
         .navigationTitle("Reminders")
         .toolbarBackground(Color(theme.palette.paper), for: .navigationBar)
     }
